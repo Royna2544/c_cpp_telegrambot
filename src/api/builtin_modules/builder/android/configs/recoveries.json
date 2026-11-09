@@ -2,11 +2,11 @@
     {
         "name": "TWRP",
         "link": "https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp",
+        "target": "recoveryimage",
         "artifact": {
             "matcher": "ExactMatcher",
             "data": "recovery.img"
         },
-        "target": "recoveryimage",
         "branches": [
             {
                 "android_version": 11,

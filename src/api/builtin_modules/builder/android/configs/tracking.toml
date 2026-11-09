@@ -1,0 +1,114 @@
+# Android ROM registry. Edit/review this file; branches are never inferred.
+# 'nc' decisions are kept in each repository's ignored list.
+
+[versions."11"]
+codename_short = "R"
+codename = "Red Velvet Cake"
+
+[versions."12"]
+codename_short = "S"
+codename = "SnowCone"
+
+[versions."12.1"]
+codename_short = "Sv2"
+codename = "SnowCone v2"
+
+[versions."13"]
+codename_short = "T"
+codename = "Tiramisu"
+
+[versions."14"]
+codename_short = "U"
+codename = "UpsideDownCake"
+
+[versions."15"]
+codename_short = "V"
+codename = "VanillaIceCream"
+
+[versions."16"]
+codename_short = "B"
+codename = "Baklava"
+
+[[roms]]
+name = "Evolution-X"
+repo = "Evolution-X/manifest"
+target = "evolution"
+artifact = { matcher = "ZipFilePrefixer", data = "EvolutionX" }
+branches = [
+    { version = "14", branch = "udc" },
+    { version = "15", branch = "vic" },
+    { version = "16", branch = "bq2" },
+]
+ignored = []
+
+[[roms]]
+name = "DerpFestNew"
+repo = "DerpFest-AOSP/android_manifest"
+target = "derp"
+artifact = { matcher = "ZipFilePrefixer", data = "DerpFest" }
+branches = [
+    { version = "16", branch = "16.2-priv" },
+]
+ignored = []
+
+[[roms]]
+name = "DerpFest"
+repo = "DerpFest-AOSP/manifest"
+target = "bacon"
+artifact = { matcher = "ZipFilePrefixer", data = "DerpFest" }
+branches = [
+    { version = "15", branch = "15.2" },
+    { version = "14", branch = "14" },
+]
+ignored = []
+
+[[roms]]
+name = "LineageOS"
+repo = "LineageOS/android"
+target = "bacon"
+artifact = { matcher = "ZipFilePrefixer", data = "lineage-" }
+branches = [
+    { version = "16", branch = "lineage-23.2" },
+    { version = "15", branch = "lineage-22.2" },
+    { version = "14", branch = "lineage-21.0" },
+    { version = "13", branch = "lineage-20.0" },
+    { version = "12", branch = "lineage-19.1" },
+    { version = "11", branch = "lineage-18.1" },
+]
+ignored = []
+
+[[roms]]
+name = "crDroid"
+repo = "crdroidandroid/android"
+target = "bacon"
+artifact = { matcher = "ZipFilePrefixer", data = "crDroidAndroid-" }
+branches = [
+    { version = "16", branch = "16.0" },
+    { version = "15", branch = "15.0" },
+    { version = "14", branch = "14.0" },
+    { version = "13", branch = "13.0" },
+    { version = "12", branch = "12.1" },
+    { version = "11", branch = "11.0" },
+]
+ignored = []
+
+[[roms]]
+name = "Yaap"
+repo = "yaap/manifest"
+target = "yaap"
+artifact = { matcher = "ZipFilePrefixer", data = "YAAP" }
+branches = [
+    { version = "16", branch = "sixteen" },
+]
+ignored = []
+
+[[recoveries]]
+name = "TWRP"
+repo = "minimal-manifest-twrp/platform_manifest_twrp_aosp"
+target = "recoveryimage"
+artifact = { matcher = "ExactMatcher", data = "recovery.img" }
+branches = [
+    { version = "11", branch = "twrp-11" },
+    { version = "12.1", branch = "twrp-12.1" },
+]
+ignored = []

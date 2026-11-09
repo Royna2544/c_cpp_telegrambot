@@ -45,13 +45,6 @@
       "use_regex": true
     },
     {
-      "name": "Exynos7885-new-eleven",
-      "target_rom": "LineageOS",
-      "android_version": 11,
-      "device": "a[1-4]0(e|s)?",
-      "use_regex": true
-    },
-    {
       "name": "Exynos7885-new-sixteen",
       "target_rom": "crDroid",
       "android_version": 16,
