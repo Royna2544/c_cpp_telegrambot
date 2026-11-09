@@ -1,5 +1,10 @@
 [
     {
+        "version": 10,
+        "codename_short": "10",
+        "codename": "Android 10"
+    },
+    {
         "version": 11,
         "codename_short": "R",
         "codename": "Red Velvet Cake"
@@ -33,5 +38,15 @@
         "version": 16,
         "codename_short": "B",
         "codename": "Baklava"
+    },
+    {
+        "version": 17,
+        "codename_short": "17",
+        "codename": "Android 17"
+    },
+    {
+        "version": 19,
+        "codename_short": "19",
+        "codename": "Android 19"
     }
 ]

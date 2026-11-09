@@ -15,6 +15,10 @@
             {
                 "android_version": 12.1,
                 "branch": "twrp-12.1"
+            },
+            {
+                "android_version": 14,
+                "branch": "twrp-14.1"
             }
         ]
     }

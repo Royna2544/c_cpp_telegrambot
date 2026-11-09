@@ -38,8 +38,12 @@ branches = [
     { version = "14", branch = "udc" },
     { version = "15", branch = "vic" },
     { version = "16", branch = "bq2" },
+    { version = "17", branch = "cnb" },
+    { version = "13", branch = "tiramisu" },
 ]
-ignored = []
+ignored = [
+    "bka",
+]
 
 [[roms]]
 name = "DerpFestNew"
@@ -48,8 +52,13 @@ target = "derp"
 artifact = { matcher = "ZipFilePrefixer", data = "DerpFest" }
 branches = [
     { version = "16", branch = "16.2-priv" },
+    { version = "17", branch = "17" },
 ]
-ignored = []
+ignored = [
+    "16",
+    "16-priv",
+    "16.2",
+]
 
 [[roms]]
 name = "DerpFest"
@@ -59,8 +68,19 @@ artifact = { matcher = "ZipFilePrefixer", data = "DerpFest" }
 branches = [
     { version = "15", branch = "15.2" },
     { version = "14", branch = "14" },
+    { version = "11", branch = "11" },
+    { version = "12.1", branch = "12.1" },
+    { version = "13", branch = "13" },
 ]
-ignored = []
+ignored = [
+    "14-420",
+    "14-pixel",
+    "14-qpr1",
+    "14-qpr2",
+    "15",
+    "15-backup",
+    "15-pixel",
+]
 
 [[roms]]
 name = "LineageOS"
@@ -74,8 +94,72 @@ branches = [
     { version = "13", branch = "lineage-20.0" },
     { version = "12", branch = "lineage-19.1" },
     { version = "11", branch = "lineage-18.1" },
+    { version = "19", branch = "lineage-17.1" },
+    { version = "17", branch = "lineage-24.0" },
 ]
-ignored = []
+ignored = [
+    "backups/20181204-0512/lineage-16.0",
+    "backups/test/lineage-16.0",
+    "cm-10.1",
+    "cm-10.2",
+    "cm-11.0",
+    "cm-12.0",
+    "cm-12.1",
+    "cm-13.0",
+    "cm-14.0",
+    "cm-14.1",
+    "cm-7.0.0",
+    "cm-7.0.1",
+    "cm-7.0.2.1",
+    "cm-7.0.3",
+    "cm-9.1.0",
+    "eclair",
+    "froyo",
+    "froyo-stable",
+    "gb-release-7.2",
+    "gingerbread",
+    "gingerbread-release",
+    "ics",
+    "ics-release",
+    "jellybean",
+    "jellybean-stable",
+    "lineage-15.0",
+    "lineage-15.1",
+    "lineage-16.0",
+    "lineage-17.0",
+    "lineage-18.0",
+    "lineage-19.0",
+    "lineage-22.0",
+    "lineage-22.1",
+    "lineage-23.0",
+    "lineage-23.1",
+    "mr1.1-staging",
+    "shipping/cm-11.0",
+    "stable/cm-10.2",
+    "stable/cm-11.0",
+    "stable/cm-11.0-XNF8Y",
+    "stable/cm-11.0-XNF9X",
+    "stable/cm-11.0-XNG2S",
+    "stable/cm-11.0-XNG3C",
+    "stable/cm-12.0-YNG1I",
+    "stable/cm-12.0-YNG1T",
+    "stable/cm-12.0-YNG1TA",
+    "stable/cm-12.0-YNG3C",
+    "stable/cm-12.0-YNG4N",
+    "stable/cm-12.1-YOG3C",
+    "stable/cm-12.1-YOG4P",
+    "stable/cm-12.1-YOG7D",
+    "stable/cm-13.0-ZNH0E",
+    "stable/cm-13.0-ZNH2K",
+    "stable/cm-13.0-ZNH2KB",
+    "stable/cm-13.0-ZNH5Y",
+    "staging/cm-12.0-caf",
+    "staging/cm-12.1",
+    "staging/cm-13.0+r22",
+    "staging/lineage-15.1",
+    "themes-exp",
+    "translations/cm-14.1",
+]
 
 [[roms]]
 name = "crDroid"
@@ -87,10 +171,37 @@ branches = [
     { version = "15", branch = "15.0" },
     { version = "14", branch = "14.0" },
     { version = "13", branch = "13.0" },
-    { version = "12", branch = "12.1" },
+    { version = "12", branch = "12.0" },
     { version = "11", branch = "11.0" },
+    { version = "10", branch = "10.0" },
+    { version = "17", branch = "17.0" },
 ]
-ignored = []
+ignored = [
+    "10.0-20200103",
+    "10.0-20210206",
+    "10.0-20210411",
+    "10.0-20210614",
+    "10.0-20210713",
+    "10.0-20210808",
+    "10.0-20211203",
+    "10.0-20211216",
+    "10.0-staging-deprecated",
+    "12.1",
+    "16.0-qpr0",
+    "16.0-qpr1",
+    "5.1.1",
+    "5.1.1-i9300",
+    "6.0.0",
+    "7.0",
+    "7.1",
+    "7.1-old",
+    "8.0",
+    "8.1",
+    "9.0",
+    "cm-11.0",
+    "cm-12.0",
+    "cm-12.0-i9300",
+]
 
 [[roms]]
 name = "Yaap"
@@ -99,8 +210,23 @@ target = "yaap"
 artifact = { matcher = "ZipFilePrefixer", data = "YAAP" }
 branches = [
     { version = "16", branch = "sixteen" },
+    { version = "11", branch = "eleven" },
+    { version = "15", branch = "fifteen" },
+    { version = "14", branch = "fourteen" },
+    { version = "17", branch = "seventeen" },
+    { version = "13", branch = "thirteen" },
+    { version = "12", branch = "twelve" },
 ]
-ignored = []
+ignored = [
+    "eleven-caf-tele",
+    "fifteen-sm8650",
+    "fifteen-staging",
+    "fifteen-waffle",
+    "fourteen-sm8650",
+    "gotenksIN-lineage-19.1",
+    "sixteen-staging",
+    "track_clo_los",
+]
 
 [[recoveries]]
 name = "TWRP"
@@ -110,5 +236,8 @@ artifact = { matcher = "ExactMatcher", data = "recovery.img" }
 branches = [
     { version = "11", branch = "twrp-11" },
     { version = "12.1", branch = "twrp-12.1" },
+    { version = "14", branch = "twrp-14.1" },
 ]
-ignored = []
+ignored = [
+    "twrp-14",
+]
