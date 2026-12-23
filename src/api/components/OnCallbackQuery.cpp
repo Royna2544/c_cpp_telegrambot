@@ -3,6 +3,10 @@
 #include <api/components/OnCallbackQuery.hpp>
 
 namespace {
+// Listeners owned by the bot itself register under this prefix. There is no
+// module behind them, hence nothing to lease.
+constexpr std::string_view kBuiltinPrefix = "[builtin::";
+
 struct CallbackInvocation {
     std::string owner;
     std::shared_ptr<RefLock::SharedLease> moduleLease;
@@ -34,9 +38,12 @@ void TgBotApiImpl::OnCallbackQueryImpl::onCallbackQueryFunction(
         if (!_api->kModuleLoader) {
             continue;
         }
-        auto leaseHolder = _api->kModuleLoader->acquireExecutionLease(command);
-        if (!leaseHolder) {
-            continue;
+        std::shared_ptr<RefLock::SharedLease> leaseHolder;
+        if (!command.starts_with(kBuiltinPrefix)) {
+            leaseHolder = _api->kModuleLoader->acquireExecutionLease(command);
+            if (!leaseHolder) {
+                continue;
+            }
         }
         auto invocation = std::make_shared<CallbackInvocation>();
         invocation->owner = command;
