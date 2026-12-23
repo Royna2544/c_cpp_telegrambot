@@ -657,6 +657,19 @@ int app_main(int argc, char** argv) {
             if (shutdownSignaled) {
                 break;
             }
+        } catch (const TgBot::TgException& e) {
+            // Listener errors are handled per update by the poller, so this is
+            // Telegram's answer to getUpdates.
+            using enum TgBot::TgException::ErrorCode;
+            LOG(ERROR) << "getUpdates failed: " << e.what();
+            if (e.errorCode == Unauthorized || e.errorCode == Conflict) {
+                // Revoked token, or another instance (or a webhook) owns the
+                // updates. Retrying cannot fix either.
+                exitCode = TGBOT_EXITCODE_TELEGRAM_API;
+                break;
+            }
+            // Anything else, such as a 502, passes with time.
+            std::this_thread::sleep_for(std::chrono::seconds(1));
         } catch (const std::exception& e) {
             LOG(ERROR) << "Uncaught Exception: " << e.what();
             exitCode = TGBOT_EXITCODE_GENERIC;
