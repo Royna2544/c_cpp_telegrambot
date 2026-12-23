@@ -746,9 +746,11 @@ TgBotApiImpl::TgBotApiImpl(const std::string_view token, AuthContext* auth,
         fmt::format("C++ Telegram bot.{} I'm currently hosted on {}",
                     ownerString, buildinfo::OS));
 
-    // Create long poll instance
+    // Create long poll instance. A pending poll cannot be interrupted, so the
+    // timeout is also the longest that a shutdown has to wait for it.
+    constexpr std::int32_t kLongPollTimeoutSeconds = 5;
     _longPoll = _bot.createLongPoll(
-        {}, {},
+        {}, kLongPollTimeoutSeconds,
         TgBot::Update::Types::message | TgBot::Update::Types::inline_query |
             TgBot::Update::Types::callback_query |
             TgBot::Update::Types::my_chat_member |
