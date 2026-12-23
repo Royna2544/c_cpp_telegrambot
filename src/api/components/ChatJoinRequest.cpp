@@ -2,14 +2,31 @@
 #include "tgbot/types/ChatMemberAdministrator.h"
 #include "tgbot/types/ChatMemberOwner.h"
 
+#include <absl/strings/str_replace.h>
 #include <absl/strings/strip.h>
 #include <trivial_helpers/_tgbot.h>
 
 #include <algorithm>
 #include <api/components/ChatJoinRequest.hpp>
 #include <mutex>
+#include <string>
 
 #include "api/TgBotApi.hpp"
+
+namespace {
+
+// Identifies a request in callback data. The date alone does not: two requests
+// can arrive within the same second.
+std::string requestKey(const TgBot::ChatJoinRequest::Ptr& request) {
+    return fmt::format("{}_{}_", request->chat->id, request->from->id);
+}
+
+std::string escapeHtml(const std::string_view text) {
+    return absl::StrReplaceAll(text,
+                               {{"&", "&amp;"}, {"<", "&lt;"}, {">", "&gt;"}});
+}
+
+}  // namespace
 
 void TgBotApiImpl::ChatJoinRequestImpl::onChatJoinRequestFunction(
     TgBot::ChatJoinRequest::Ptr ptr) {
@@ -17,18 +34,19 @@ void TgBotApiImpl::ChatJoinRequestImpl::onChatJoinRequestFunction(
         // No need to add old requests.
         return;
     }
+    const auto key = requestKey(ptr);
     templateMarkup->inlineKeyboard.at(0).at(0)->callbackData =
-        fmt::format("chatjoin_{}_approve", ptr->date);
+        fmt::format("chatjoin_{}approve", key);
     templateMarkup->inlineKeyboard.at(0).at(1)->callbackData =
-        fmt::format("chatjoin_{}_disapprove", ptr->date);
+        fmt::format("chatjoin_{}disapprove", key);
     templateMarkup->inlineKeyboard.at(1).at(0)->callbackData =
-        fmt::format("chatjoin_{}_ban", ptr->date);
+        fmt::format("chatjoin_{}ban", key);
 
     auto msg = _api->sendMessage<TgBotApi::ParseMode::HTML>(
         ptr->chat,
         fmt::format(
             "A new chat join request by <a href=\"tg://user?id={}\">{}</a>",
-            ptr->from->id, ptr->from->firstName),
+            ptr->from->id, escapeHtml(ptr->from->firstName)),
         templateMarkup);
     const std::lock_guard<std::mutex> _(mutex);
     joinReqs.emplace_back(std::move(msg), std::move(ptr));
@@ -42,7 +60,7 @@ void TgBotApiImpl::ChatJoinRequestImpl::onCallbackQueryFunction(
     }
     const std::lock_guard<std::mutex> _(mutex);
     auto reqIt = std::ranges::find_if(joinReqs, [queryData](const auto& req) {
-        return absl::StartsWith(queryData, fmt::to_string(req.second->date));
+        return absl::StartsWith(queryData, requestKey(req.second));
     });
     if (reqIt != joinReqs.end()) {
         // Only chat administrators / the creator may action a join request.
@@ -60,9 +78,8 @@ void TgBotApiImpl::ChatJoinRequestImpl::onCallbackQueryFunction(
         LOG(INFO) << fmt::format("Accepting internal {} by user {}",
                                  query->data, query->from);
         const auto& request = reqIt->second;
-        if (!absl::ConsumePrefix(&queryData,
-                                 fmt::format("{}_", request->date))) {
-            LOG(ERROR) << "Cannot consume date prefix: " << query->data
+        if (!absl::ConsumePrefix(&queryData, requestKey(request))) {
+            LOG(ERROR) << "Cannot consume request prefix: " << query->data
                        << ". Parsed item: " << queryData;
             return;
         }
