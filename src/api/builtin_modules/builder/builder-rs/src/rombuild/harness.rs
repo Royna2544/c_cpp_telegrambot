@@ -770,7 +770,7 @@ impl RomBuildHarness {
                     let release_config_map_path = path.join("release_config_map.textproto");
                     if fs.exists(&release_config_map_path) {
                         // In this case, aosp_current is automatically mapped to the latest release.
-                        send_log!(LogLevel::Info, format!("Detected release from release_config_map.textproto"));
+                        send_log!(LogLevel::Info, "Detected release from release_config_map.textproto".to_string());
                         release = Some("aosp_current".to_string());
                         break;
                     }
