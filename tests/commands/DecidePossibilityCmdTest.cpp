@@ -161,14 +161,16 @@ TEST_F(DecideCommandTest, SlowInitialSendSkipsProgressAndCommitsFinal) {
     sent->from = createDefaultUser(TEST_BOT_USER_ID_OFFSET);
 
     std::vector<TgBotApi::WorkOptions> scheduled;
+    std::vector<std::chrono::steady_clock::time_point> scheduledAt;
     EXPECT_CALL(*botApi,
                 submitCommandWork("decide", TgBotApi::WorkClass::Outbound,
                                   testing::_, testing::_))
         .Times(2)
-        .WillRepeatedly(
-            testing::Invoke([&scheduled](std::string_view, TgBotApi::WorkClass,
-                                         TgBotApi::CancellableWork work,
-                                         TgBotApi::WorkOptions options) {
+        .WillRepeatedly(testing::Invoke(
+            [&scheduled, &scheduledAt](
+                std::string_view, TgBotApi::WorkClass,
+                TgBotApi::CancellableWork work, TgBotApi::WorkOptions options) {
+                scheduledAt.push_back(std::chrono::steady_clock::now());
                 scheduled.push_back(options);
                 work(std::stop_token{});
                 return std::optional<TgBotApi::WorkId>{scheduled.size()};
@@ -197,13 +199,17 @@ TEST_F(DecideCommandTest, SlowInitialSendSkipsProgressAndCommitsFinal) {
             .WillOnce(testing::Return(true));
     }
 
+    const auto started = std::chrono::steady_clock::now();
     execute();
 
     EXPECT_EQ(countOccurrences(finalText, "Try "), 10U);
     EXPECT_THAT(finalText, HasSubstr("So, yes"));
     ASSERT_EQ(scheduled.size(), 2U);
-    EXPECT_GT(scheduled[1].delay, 200ms);
-    EXPECT_LT(scheduled[1].delay, 500ms);
+    // The final edit is due 750 ms after the start, so the time spent sending
+    // comes off its delay. Both bounds hold however slow the machine is; the
+    // delay itself is rounded down to a millisecond.
+    EXPECT_LE(scheduled[1].delay, 350ms);
+    EXPECT_GE(scheduledAt[1] - started + scheduled[1].delay, 749ms);
 }
 
 struct PossibilityCommandTest : CommandTestBase {
