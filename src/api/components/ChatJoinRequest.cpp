@@ -10,15 +10,24 @@
 #include <api/components/ChatJoinRequest.hpp>
 #include <mutex>
 #include <string>
+#include <variant>
 
 #include "api/TgBotApi.hpp"
 
 namespace {
 
-// Identifies a request in callback data. The date alone does not: two requests
-// can arrive within the same second.
-std::string requestKey(const TgBot::ChatJoinRequest::Ptr& request) {
-    return fmt::format("{}_{}_", request->chat->id, request->from->id);
+// Whether the pressed button belongs to this prompt. The prompt is the only
+// thing that identifies a request: several can arrive in the same second, and
+// the same user can ask again after being declined.
+bool isPressedOn(const TgBot::CallbackQuery::Ptr& query,
+                 const Message::Ptr& prompt) {
+    return query->message &&
+           std::visit(
+               [&prompt](const auto& message) {
+                   return message && message->messageId == prompt->messageId &&
+                          message->chat->id == prompt->chat->id;
+               },
+               *query->message);
 }
 
 std::string escapeHtml(const std::string_view text) {
@@ -34,22 +43,35 @@ void TgBotApiImpl::ChatJoinRequestImpl::onChatJoinRequestFunction(
         // No need to add old requests.
         return;
     }
-    const auto key = requestKey(ptr);
-    templateMarkup->inlineKeyboard.at(0).at(0)->callbackData =
-        fmt::format("chatjoin_{}approve", key);
-    templateMarkup->inlineKeyboard.at(0).at(1)->callbackData =
-        fmt::format("chatjoin_{}disapprove", key);
-    templateMarkup->inlineKeyboard.at(1).at(0)->callbackData =
-        fmt::format("chatjoin_{}ban", key);
-
     auto msg = _api->sendMessage<TgBotApi::ParseMode::HTML>(
         ptr->chat,
         fmt::format(
             "A new chat join request by <a href=\"tg://user?id={}\">{}</a>",
             ptr->from->id, escapeHtml(ptr->from->firstName)),
         templateMarkup);
-    const std::lock_guard<std::mutex> _(mutex);
-    joinReqs.emplace_back(std::move(msg), std::move(ptr));
+    if (!msg) {
+        // Without a prompt there are no buttons to wait for.
+        return;
+    }
+    Message::Ptr outdatedPrompt;
+    {
+        const std::lock_guard<std::mutex> _(mutex);
+        // A user has at most one pending request per chat. A new one means that
+        // the previous one was settled outside the bot.
+        const auto previous =
+            std::ranges::find_if(joinReqs, [&ptr](const auto& req) {
+                return req.second->chat->id == ptr->chat->id &&
+                       req.second->from->id == ptr->from->id;
+            });
+        if (previous != joinReqs.end()) {
+            outdatedPrompt = previous->first;
+            joinReqs.erase(previous);
+        }
+        joinReqs.emplace_back(std::move(msg), std::move(ptr));
+    }
+    if (outdatedPrompt) {
+        _api->deleteMessage(outdatedPrompt);
+    }
 }
 
 void TgBotApiImpl::ChatJoinRequestImpl::onCallbackQueryFunction(
@@ -59,8 +81,8 @@ void TgBotApiImpl::ChatJoinRequestImpl::onCallbackQueryFunction(
         return;
     }
     const std::lock_guard<std::mutex> _(mutex);
-    auto reqIt = std::ranges::find_if(joinReqs, [queryData](const auto& req) {
-        return absl::StartsWith(queryData, requestKey(req.second));
+    auto reqIt = std::ranges::find_if(joinReqs, [&query](const auto& req) {
+        return isPressedOn(query, req.first);
     });
     if (reqIt != joinReqs.end()) {
         // Only chat administrators / the creator may action a join request.
@@ -78,11 +100,6 @@ void TgBotApiImpl::ChatJoinRequestImpl::onCallbackQueryFunction(
         LOG(INFO) << fmt::format("Accepting internal {} by user {}",
                                  query->data, query->from);
         const auto& request = reqIt->second;
-        if (!absl::ConsumePrefix(&queryData, requestKey(request))) {
-            LOG(ERROR) << "Cannot consume request prefix: " << query->data
-                       << ". Parsed item: " << queryData;
-            return;
-        }
         std::string result;
         if (queryData == "approve") {
             LOG(INFO) << fmt::format("Approving {} in chat {}", request->from,
@@ -154,13 +171,19 @@ TgBotApiImpl::ChatJoinRequestImpl::ChatJoinRequestImpl(TgBotApiImpl::Ptr api)
     templateMarkup->inlineKeyboard.at(0).at(0) =
         std::make_shared<TgBot::InlineKeyboardButton>();
     templateMarkup->inlineKeyboard.at(0).at(0)->text = "✅ Approve user";
+    templateMarkup->inlineKeyboard.at(0).at(0)->callbackData =
+        "chatjoin_approve";
     templateMarkup->inlineKeyboard.at(0).at(1) =
         std::make_shared<TgBot::InlineKeyboardButton>();
     templateMarkup->inlineKeyboard.at(0).at(1)->text = "❌ Decline user";
+    templateMarkup->inlineKeyboard.at(0).at(1)->callbackData =
+        "chatjoin_disapprove";
     templateMarkup->inlineKeyboard.at(1).resize(1);
     templateMarkup->inlineKeyboard.at(1).at(0) =
         std::make_shared<TgBot::InlineKeyboardButton>();
     templateMarkup->inlineKeyboard.at(1).at(0)->text = "❗️ Ban user";
+    templateMarkup->inlineKeyboard.at(1).at(0)->callbackData =
+        "chatjoin_ban";
 
     _api->getEvents().onChatJoinRequest(
         [this](TgBot::ChatJoinRequest::Ptr query) {
