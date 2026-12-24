@@ -1,0 +1,29 @@
+From dab5bdfe01eb9f90a2b688c7f3be177a9bd8d5c6 Mon Sep 17 00:00:00 2001
+From: Marco Poletti <poletti.marco@gmail.com>
+Date: Tue, 21 May 2024 19:24:40 -0700
+Subject: [PATCH] Fix the copy/move constructor declarations in
+ NormalizedComponentStorageHolder. Some compilers failed with the previous
+ declaration.
+
+---
+ .../normalized_component_storage_holder.h                     | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/include/fruit/impl/normalized_component_storage/normalized_component_storage_holder.h b/include/fruit/impl/normalized_component_storage/normalized_component_storage_holder.h
+index 6c07680..2ba3a22 100644
+--- a/include/fruit/impl/normalized_component_storage/normalized_component_storage_holder.h
++++ b/include/fruit/impl/normalized_component_storage/normalized_component_storage_holder.h
+@@ -55,8 +55,8 @@ public:
+                                    const std::vector<TypeId, ArenaAllocator<TypeId>>& exposed_types,
+                                    MemoryPool& memory_pool, WithUndoableCompression);
+ 
+-  NormalizedComponentStorageHolder(NormalizedComponentStorage&&) = delete;
+-  NormalizedComponentStorageHolder(const NormalizedComponentStorage&) = delete;
++  NormalizedComponentStorageHolder(NormalizedComponentStorageHolder&&) = default;
++  NormalizedComponentStorageHolder(const NormalizedComponentStorageHolder&) = delete;
+ 
+   NormalizedComponentStorageHolder& operator=(NormalizedComponentStorageHolder&&) = delete;
+   NormalizedComponentStorageHolder& operator=(const NormalizedComponentStorageHolder&) = delete;
+-- 
+2.43.0
+

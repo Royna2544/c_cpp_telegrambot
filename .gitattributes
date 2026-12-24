@@ -12,3 +12,6 @@
 
 # Denote all files that are truly binary and should not be modified.
 tgbot.pb binary
+
+# vcpkg applies these to LF sources, on Windows too.
+CMake/vcpkg/ports/**/*.patch -text
