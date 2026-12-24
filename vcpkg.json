@@ -3,6 +3,9 @@
   "name": "telegram-bot-cpp",
   "version-string": "1.6.0",
   "builtin-baseline": "c3867e714dd3a51c272826eea77267876517ed99",
+  "vcpkg-configuration": {
+    "overlay-ports": [ "./CMake/vcpkg/ports" ]
+  },
   "dependencies": [
     {
       "name": "dlfcn-win32",

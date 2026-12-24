@@ -107,8 +107,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/vcpkg_cache
-          # Include custom triplets so sanitizer-ABI changes get a fresh cache.
-          key: vcpkg-${{ matrix.os }}-${{ matrix.cc }}-${{ hashFiles('vcpkg.json', 'CMake/triplets/*.cmake') }}
+          # Include custom triplets and ports so their ABI changes get a fresh cache.
+          key: vcpkg-${{ matrix.os }}-${{ matrix.cc }}-${{ hashFiles('vcpkg.json', 'CMake/triplets/*.cmake', 'CMake/vcpkg/ports/**') }}
           restore-keys: |
             vcpkg-${{ matrix.os }}-${{ matrix.cc }}-
 
