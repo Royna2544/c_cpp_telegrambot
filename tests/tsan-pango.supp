@@ -8,6 +8,7 @@
 race:^g_queue_pop_tail$
 race:^fc_thread_func$
 race:^free_patterns$
+race:^thread_data_free$
 race:^pango_fc_
 race:^Fc
 race:^IA__Fc
