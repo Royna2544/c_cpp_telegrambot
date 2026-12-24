@@ -300,6 +300,8 @@ void TgBotApiImpl::removeInlineQueryKeyboard(const std::string_view key) {
 }
 
 void TgBotApiImpl::startPoll() {
+    // No listener is running at this point.
+    restartCommand->restartIfRequested();
     _longPoll->start();
 }
 
