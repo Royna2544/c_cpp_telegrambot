@@ -8,6 +8,7 @@
 #include <api/components/ReactionsProvider.hpp>
 #include <api/components/Restart.hpp>
 #include <cstdlib>
+#include <exception>
 #include <iomanip>
 #include <restartfmt_parser.hpp>
 
@@ -35,6 +36,26 @@ void TgBotApiImpl::RestartCommand::commandFunction(MessageExt::Ptr message) {
         return;
     }
 
+    _request = message->message();
+    // Announce it now, while the bot is still fully loaded. A failure to do so
+    // must not prevent the restart.
+    try {
+        _api->sendReplyMessage(
+            message->message(),
+            _api->_loader->at(message->get<MessageAttrs::Locale>())
+                ->get(Strings::RESTARTING_BOT));
+    } catch (const std::exception& e) {
+        LOG(WARNING) << "Cannot announce the restart: " << e.what();
+    }
+}
+
+void TgBotApiImpl::RestartCommand::restartIfRequested() {
+    if (_request) {
+        restart(_request);
+    }
+}
+
+void TgBotApiImpl::RestartCommand::restart(const Message::Ptr& request) {
     // typical chatid:int32_max
     int count = 0;
     std::vector<char*> myEnviron;
@@ -60,9 +81,8 @@ void TgBotApiImpl::RestartCommand::commandFunction(MessageExt::Ptr message) {
     }
 
     std::array<char, RestartFmt::MAX_KNOWN_LENGTH> restartBuf = {0};
-    std::string restartEnv =
-        fmt::format("{}={}", RestartFmt::ENV_VAR_NAME,
-                    RestartFmt::Type{message->message()}.to_string());
+    std::string restartEnv = fmt::format("{}={}", RestartFmt::ENV_VAR_NAME,
+                                         RestartFmt::Type{request}.to_string());
     CHECK(restartEnv.size() < RestartFmt::MAX_KNOWN_LENGTH)
         << "RestartFmt::MAX_KNOWN_LENGTH is violated: for string "
         << std::quoted(restartEnv);
@@ -95,11 +115,6 @@ void TgBotApiImpl::RestartCommand::commandFunction(MessageExt::Ptr message) {
     // Log the restart command and the arguments to be used to restart the bot
     LOG(INFO) << fmt::format("Restarting bot with exe: {}, addenv {}", exe,
                              restartBuf.data());
-
-    _api->sendReplyMessage(
-        message->message(),
-        _api->_loader->at(message->get<MessageAttrs::Locale>())
-            ->get(Strings::RESTARTING_BOT));
 
     execve(argv[0], argv, myEnviron.data());
 
