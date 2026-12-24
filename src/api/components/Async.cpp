@@ -50,7 +50,12 @@ TgBotApiImpl::Async::Async(std::string name, const int count,
 
 TgBotApiImpl::Async::~Async() {
     DLOG(INFO) << fmt::format("Stopping AsyncThreads '{}'", _name);
-    stopWorker = true;
+    {
+        // Without the lock, a worker that has checked the flag but does not
+        // wait yet would miss the notification and never stop.
+        const std::lock_guard lock(mutex);
+        stopWorker = true;
+    }
     condVariable.notify_all();
     for (auto& thread : threads) {
         if (thread.joinable()) {

@@ -48,6 +48,21 @@ TEST(CommandDispatchTest, RejectsWorkWhenBoundedQueueIsFull) {
     release.notify_one();
 }
 
+TEST(CommandDispatchTest, StopsWhileWorkerGoesIdle) {
+    // Destroy the executor while its worker has just finished a task and is
+    // about to wait for the next one. Vary the moment to sweep that window. A
+    // lost wakeup shows up as a hang.
+    for (int round = 0; round < 4000; ++round) {
+        std::atomic<bool> finished = false;
+        TgBotApiImpl::Async executor("stop", 1, 1);
+        ASSERT_TRUE(executor.emplaceTask("task", [&] { finished = true; }));
+        while (!finished) {
+        }
+        for (std::atomic<int> spin = round % 500; spin > 0; --spin) {
+        }
+    }
+}
+
 TEST(CommandDispatchTest, CommitsAdmissionOnlyWhenQueueHasCapacity) {
     TgBotApiImpl::Async executor("admission", 1, 1);
     std::mutex mutex;
