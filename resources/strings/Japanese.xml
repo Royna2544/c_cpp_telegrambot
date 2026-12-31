@@ -45,6 +45,7 @@
 
     <!-- setowner cmd -->
     <string name="bot_owner_set">ボットの所有者が設定されました</string>
+    <string name="owner_setup_code_needed">このボットにはまだ所有者がいません。ボットのログにあるセットアップコードを /setowner に続けて送信してください。</string>
     
     <!-- flash cmd -->
     <string name="flashing_zip">zipファイルをフラッシュ中</string>

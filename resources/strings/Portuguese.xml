@@ -45,6 +45,7 @@
 
     <!-- setowner cmd -->
     <string name="bot_owner_set">Proprietário do bot foi definido</string>
+    <string name="owner_setup_code_needed">Este bot ainda não tem proprietário. Envie /setowner com o código de configuração que está no log do bot.</string>
     
     <!-- flash cmd -->
     <string name="flashing_zip">Gravando arquivo zip</string>

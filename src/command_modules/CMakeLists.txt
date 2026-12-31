@@ -192,7 +192,7 @@ command_module(
   SRCS rotatepic.cpp
   LIBS ImgProc $<$<PLATFORM_ID:Windows>:advapi32>)
 
-command_module(NAME setowner SRCS setowner.cpp LIBS DBImpl)
+command_module(NAME setowner SRCS setowner.cpp LIBS DBImpl AuthApi)
 
 command_module(NAME spam SRCS spam.cpp)
 

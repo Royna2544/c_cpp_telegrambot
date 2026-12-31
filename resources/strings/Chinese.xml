@@ -45,6 +45,7 @@
 
     <!-- setowner cmd -->
     <string name="bot_owner_set">机器人所有者已设置</string>
+    <string name="owner_setup_code_needed">此机器人还没有所有者。请发送 /setowner，并附上机器人日志中的设置代码。</string>
     
     <!-- flash cmd -->
     <string name="flashing_zip">正在刷入zip文件</string>

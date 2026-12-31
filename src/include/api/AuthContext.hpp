@@ -5,6 +5,8 @@
 
 #include <chrono>
 #include <database/DatabaseBase.hpp>
+#include <string>
+#include <string_view>
 
 #include "trivial_helpers/fruit_inject.hpp"
 
@@ -111,8 +113,24 @@ class AuthContext {
     [[nodiscard]] bool isInList(DatabaseBase::ListType type,
                                 const UserId user) const;
 
+    /**
+     * @brief Creates the code that /setowner requires.
+     *
+     * A bot without an owner belongs to whoever claims it first. The code is
+     * only written to the log, so knowing it proves access to the machine the
+     * bot runs on. Call this before updates are handled.
+     *
+     * @return The new code. It is valid until the bot exits.
+     */
+    [[nodiscard]] std::string createOwnerSetupCode();
+
+    // Whether the input is that code, ignoring case. Always false if no code
+    // was created.
+    [[nodiscard]] bool isOwnerSetupCode(std::string_view input) const;
+
    private:
     DatabaseBase* _impl;
+    std::string _ownerSetupCode;
 };
 
 constexpr std::chrono::seconds kMaxTimestampDelay = std::chrono::seconds(10);

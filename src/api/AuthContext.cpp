@@ -1,8 +1,10 @@
 #include <absl/log/log.h>
+#include <absl/strings/match.h>
 #include <api/typedefs.h>
 
 #include <algorithm>
 #include <api/AuthContext.hpp>
+#include <random>
 
 bool AuthContext::isInList(DatabaseBase::ListType type,
                            const UserId user) const {
@@ -114,4 +116,24 @@ bool AuthContext::isUnderTimeLimit(const time_t time) noexcept {
     const auto MessageTp = std::chrono::system_clock::from_time_t(time);
     const auto CurrentTp = std::chrono::system_clock::now();
     return (CurrentTp - MessageTp) <= kMaxTimestampDelay;
+}
+
+std::string AuthContext::createOwnerSetupCode() {
+    // No characters that are easily mistaken for each other. 10 of these are
+    // about 49 bits, far beyond what can be guessed through Telegram.
+    constexpr std::string_view kAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    constexpr std::size_t kLength = 10;
+
+    std::random_device source;
+    std::uniform_int_distribution<std::size_t> index(0, kAlphabet.size() - 1);
+    _ownerSetupCode.clear();
+    for (std::size_t i = 0; i < kLength; ++i) {
+        _ownerSetupCode += kAlphabet[index(source)];
+    }
+    return _ownerSetupCode;
+}
+
+bool AuthContext::isOwnerSetupCode(const std::string_view input) const {
+    return !_ownerSetupCode.empty() &&
+           absl::EqualsIgnoreCase(input, _ownerSetupCode);
 }

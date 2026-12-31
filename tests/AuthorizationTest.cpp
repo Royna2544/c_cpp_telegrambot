@@ -218,6 +218,20 @@ TEST_P(AuthContextTest, expectedForMessagesInTime) {
     }
 }
 
+TEST_F(AuthContextTest, OwnerSetupCodeOnlyMatchesOnceCreated) {
+    EXPECT_FALSE(auth->isOwnerSetupCode(""));
+
+    const auto code = auth->createOwnerSetupCode();
+    EXPECT_EQ(code.size(), 10U);
+    EXPECT_TRUE(auth->isOwnerSetupCode(code));
+    EXPECT_FALSE(auth->isOwnerSetupCode(""));
+    EXPECT_FALSE(auth->isOwnerSetupCode(code.substr(1)));
+
+    const auto next = auth->createOwnerSetupCode();
+    EXPECT_NE(next, code);
+    EXPECT_FALSE(auth->isOwnerSetupCode(code));
+}
+
 TEST_F(AuthContextTest, ConfiguredOwnerCannotBeLockedOutByBlacklistEntry) {
     auto user = std::make_shared<TgBot::User>();
     user->id = FAKE_BLACKLISTED_OWNER_ID;

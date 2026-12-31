@@ -45,6 +45,7 @@
 
     <!-- setowner cmd -->
     <string name="bot_owner_set">Владелец бота установлен</string>
+    <string name="owner_setup_code_needed">У этого бота ещё нет владельца. Отправьте /setowner с кодом настройки из журнала бота.</string>
     
     <!-- flash cmd -->
     <string name="flashing_zip">Прошивка zip-файла</string>
