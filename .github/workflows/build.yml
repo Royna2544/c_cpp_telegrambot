@@ -23,32 +23,41 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Jobs with the same `deps` build identical vcpkg packages and share a
+        # cache. That is the case when compiler and triplet match; flags in
+        # CMAKE_*_FLAGS do not reach vcpkg. No name may start with another one
+        # plus a dash, or restore-keys would mix them up.
         include:
           # --- Linux Builds ---
           - os: ubuntu-latest
+            deps: gcc
             cc: GCC
             real_cc: gcc
             real_cxx: g++
             flags: -DTGBOTCPP_RUST_MODULES=ON
             str: (Rust)
           - os: ubuntu-latest
+            deps: gcc
             cc: GCC
             real_cc: gcc
             real_cxx: g++
             flags: '-DBUILD_SHARED_LIBS=ON'
             str: (Shared)
           - os: ubuntu-latest
+            deps: clang
             cc: Clang
             real_cc: clang
             real_cxx: clang++
             flags: -DTGBOTCPP_RUST_MODULES=ON -DBUILD_SHARED_LIBS=ON
             str: (Rust, Shared)
           - os: ubuntu-latest
+            deps: clang
             cc: Clang
             real_cc: clang
             real_cxx: clang++
             flags: ''
           - os: ubuntu-latest
+            deps: asan
             cc: GCC-ASan-UBSan
             real_cc: gcc
             real_cxx: g++
@@ -57,6 +66,7 @@ jobs:
             asan_options: detect_container_overflow=1:detect_leaks=0:halt_on_error=1
             ubsan_options: halt_on_error=1:print_stacktrace=1
           - os: ubuntu-latest
+            deps: gcc
             cc: GCC-TSan
             real_cc: gcc
             real_cxx: g++
@@ -67,6 +77,7 @@ jobs:
             # namespace boundaries while halting on every application race.
             tsan_options: halt_on_error=1:suppressions=tsan-pango.supp
           - os: ubuntu-latest
+            deps: armhf
             cc: GCC-ARMHF
             real_cc: arm-linux-gnueabihf-gcc
             real_cxx: arm-linux-gnueabihf-g++
@@ -79,11 +90,13 @@ jobs:
           
           # --- macOS Build ---
           - os: macos-latest
+            deps: macos
             cc: AppleClang
             real_cc: clang
             real_cxx: clang++
             flags: -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0
           - os: macos-latest
+            deps: macos
             cc: AppleClang
             real_cc: clang
             real_cxx: clang++
@@ -92,6 +105,7 @@ jobs:
 
           # --- Windows Build ---
           - os: windows-latest
+            deps: windows
             cc: MSVC
             real_cc: cl.exe
             real_cxx: cl.exe
@@ -103,14 +117,16 @@ jobs:
         with:
           submodules: true
 
-      - name: Cache vcpkg binaries
-        uses: actions/cache@v4
+      # Saved further down, and only if packages were built. The run id makes
+      # every key unique: with a fixed key, packages that were rebuilt because
+      # the runner got a new compiler could never be saved.
+      - name: Restore vcpkg binaries
+        uses: actions/cache/restore@v4
         with:
           path: ${{ github.workspace }}/vcpkg_cache
-          # Include custom triplets and ports so their ABI changes get a fresh cache.
-          key: vcpkg-${{ matrix.os }}-${{ matrix.cc }}-${{ hashFiles('vcpkg.json', 'CMake/triplets/*.cmake', 'CMake/vcpkg/ports/**') }}
+          key: vcpkg-${{ matrix.deps }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            vcpkg-${{ matrix.os }}-${{ matrix.cc }}-
+            vcpkg-${{ matrix.deps }}-
 
       - uses: maxim-lobanov/setup-xcode@v1
         if: matrix.os == 'macos-latest'
@@ -131,6 +147,15 @@ jobs:
             x11-xserver-utils gi-docgen nasm mono-complete gcc-arm-linux-gnueabihf \
             g++-arm-linux-gnueabihf libc6-dev-armhf-cross
 
+      - name: Give Mono the system certificates (Linux Only)
+        if: runner.os == 'Linux'
+        run: |
+          # vcpkg runs nuget.exe with Mono. Since Ubuntu 26.04 Mono comes without
+          # cert-sync, so its certificate store is empty and it rejects every
+          # server. /etc/ssl/certs has the layout that Mono expects.
+          mkdir -p ~/.config/.mono/new-certs
+          ln -sfn /etc/ssl/certs ~/.config/.mono/new-certs/Trust
+
       - name: Install Build Dependencies (macOS Only)
         if: matrix.os == 'macos-latest'
         run: brew install autoconf autoconf-archive automake libtool
@@ -140,7 +165,9 @@ jobs:
         run: |
           # Layer 1: a fast per-runner files cache (actions/cache; evicts at the
           # 10 GB / 7-day limit). Layer 2: a persistent NuGet cache on GitHub
-          # Packages so heavy ports (grpc, opencv) survive eviction.
+          # Packages so heavy ports (grpc, opencv) survive eviction. It is also
+          # shared between branches, which actions/cache is not.
+          mkdir -p "${{ github.workspace }}/vcpkg_cache"
           FILES="files,${{ github.workspace }}/vcpkg_cache,readwrite"
           if [ "$RUNNER_OS" = "macOS" ]; then
             # macOS runners are arm64, where vcpkg sets VCPKG_FORCE_SYSTEM_BINARIES
@@ -210,13 +237,47 @@ jobs:
             unset CC CXX
           fi
 
+          # Skip the debug half of every dependency. The host triplet has to
+          # match, or tools such as protoc are built a second time. A triplet in
+          # matrix.flags comes later and wins.
+          TRIPLETS=()
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            TRIPLETS=(-DVCPKG_HOST_TRIPLET=x64-linux-release
+                      -DVCPKG_TARGET_TRIPLET=x64-linux-release)
+          fi
+
+          touch "$RUNNER_TEMP/before_vcpkg"
           cmake -B build -S . \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE="$VCPKG_PATH" \
+            "${TRIPLETS[@]}" \
             -DVCPKG_MANIFEST_NO_DEFAULT_FEATURES=ON \
             -DVCPKG_MANIFEST_FEATURES="$FEATURES" \
             -DTGBOTCPP_BUILD_TESTS=${{ matrix.build_tests || 'ON' }} \
             ${{ matrix.flags }}
+
+      # Runs after a failure too, so that finished packages are not lost.
+      - name: Check vcpkg binaries
+        id: vcpkg
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/before_vcpkg" ] &&
+             [ -n "$(find vcpkg_cache -name '*.zip' -newer "$RUNNER_TEMP/before_vcpkg" -print -quit)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+          # vcpkg only warns when it cannot reach a cache, and then builds
+          # everything. Make that visible.
+          if grep -qs "Unable to load the service index" build/vcpkg-manifest-install.log; then
+            echo "::warning::The NuGet binary cache is not reachable, dependencies were built from source"
+          fi
+
+      - name: Save vcpkg binaries
+        if: ${{ !cancelled() && steps.vcpkg.outputs.changed == 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ github.workspace }}/vcpkg_cache
+          key: vcpkg-${{ matrix.deps }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Build project
         run: |

@@ -91,6 +91,12 @@ jobs:
             libx11-dev libxft-dev libxext-dev libltdl-dev libxi-dev libxtst-dev \
             x11-xserver-utils gi-docgen nasm mono-complete
 
+      - name: Give Mono the system certificates
+        run: |
+          # See build.yml. Without this nothing is restored from the cache.
+          mkdir -p ~/.config/.mono/new-certs
+          ln -sfn /etc/ssl/certs ~/.config/.mono/new-certs/Trust
+
       - name: Setup vcpkg
         uses: lukka/run-vcpkg@v11
         with:
@@ -126,9 +132,12 @@ jobs:
           # Skip the heavy OpenCV/ffmpeg backend and tests; CodeQL analyzes the
           # project's own sources (src/**), not third-party libraries. This
           # leaves ImageProcOpenCV.cpp uncovered, an accepted trade-off for cost.
+          # The triplets have to match build.yml to find its packages.
           cmake -B build -S . \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE="$VCPKG_PATH" \
+            -DVCPKG_HOST_TRIPLET=x64-linux-release \
+            -DVCPKG_TARGET_TRIPLET=x64-linux-release \
             -DVCPKG_MANIFEST_NO_DEFAULT_FEATURES=ON \
             -DVCPKG_MANIFEST_FEATURES="image;database;luamodules;backtrace;web" \
             -DTGBOTCPP_BUILD_TESTS=OFF
