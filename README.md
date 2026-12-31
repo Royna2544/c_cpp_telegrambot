@@ -51,6 +51,13 @@
 ## TODOs
 - See TODO file, though its not really updated
 
+## First start
+A bot without an owner prints a setup code to its log:
+```
+This bot has no owner. To claim it, send this to @your_bot: /setowner K7QMXPD4HT
+```
+Send that command to the bot to become its owner. The code changes on every start and stops being offered once there is an owner.
+
 ## Cmake options
 # CMake options has a common prefix of 'TGBOTCPP_'
 - TGBOTCPP_BUILD_TESTS: Build the test suite (default: OFF)

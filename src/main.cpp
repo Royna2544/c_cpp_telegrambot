@@ -398,7 +398,7 @@ using std::string_view_literals::operator""sv;
 
 #include "command_modules/support/popen_wdt/popen_wdt.h"
 
-void init_work(TgBotApi* api, DatabaseBase* database) {
+void init_work(TgBotApi* api, DatabaseBase* database, AuthContext* auth) {
     TgBotApi::InlineQuery mediaQuery{
         .name = "media",
         .description = "Get media with the name from database",
@@ -455,6 +455,10 @@ Git commitmsg: {}
                         *api->getBotUser()->username, buildinfo::OS,
                         POPEN_WDT_DEFAULT_SHELL, buildinfo::git::COMMIT_ID,
                         buildinfo::git::COMMIT_MESSAGE));
+    } else {
+        LOG(WARNING) << "This bot has no owner. To claim it, send this to @"
+                     << api->getBotUser()->username.value_or("") << ": /setowner "
+                     << auth->createOwnerSetupCode();
     }
 }
 
@@ -560,7 +564,7 @@ int app_main(int argc, char** argv) {
 
     // Perform init_work after database but before threadmanager.
     try {
-        init_work(api, database);
+        init_work(api, database, injector.get<AuthContext*>());
     } catch (const TgBot::NetworkException& e) {
         LOG(ERROR) << "Network error: " << e.what();
         return TGBOT_EXITCODE_NETWORK;

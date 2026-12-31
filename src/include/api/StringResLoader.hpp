@@ -66,6 +66,7 @@
     x(TOTAL_ITEMS_PREFIX)                                                      \
     x(TOTAL_ITEMS_SUFFIX)                                                      \
     x(BOT_OWNER_SET)                                                           \
+    x(OWNER_SETUP_CODE_NEEDED)                                                 \
     x(SEND_A_FILE_NAME_TO_FLASH)                                               \
     x(INVALID_INPUT_NO_NEWLINE)                                                \
     x(FAILED_SUCCESSFULLY)                                                     \

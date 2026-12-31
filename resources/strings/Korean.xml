@@ -45,6 +45,7 @@
 
     <!-- setowner cmd -->
     <string name="bot_owner_set">봇의 소유자가 설정되었습니다</string>
+    <string name="owner_setup_code_needed">아직 봇의 소유자가 없습니다. 봇 로그에 있는 설정 코드를 /setowner 뒤에 붙여 보내세요.</string>
     
     <!-- flash cmd -->
     <string name="flashing_zip">zip 파일 플래싱 중</string>

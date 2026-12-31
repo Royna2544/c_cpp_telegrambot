@@ -15,6 +15,7 @@ tgbot_exe(
     commands/DeleteEchoCmdTest.cpp
     commands/FileIdCmdTest.cpp
     commands/RotatePicCmdTest.cpp
+    commands/SetOwnerCmdTest.cpp
     commands/ScheduledCommandsTest.cpp
   TEST
 )
